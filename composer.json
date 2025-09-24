@@ -1,0 +1,67 @@
+{
+    "name": "hosseinhezami/laravel-permission-manager",
+    "description": "Advanced permission manager for Laravel.",
+    "keywords": [
+        "permission",
+        "roles",
+        "laravel",
+        "authorization",
+        "acl",
+        "access-control",
+        "permission-management",
+        "role-management",
+        "laravel-permissions",
+        "laravel-roles",
+        "user-permissions",
+        "multi-role",
+        "permission-system",
+        "rbac",
+        "role-based-access-control",
+        "permission-manager",
+        "laravel-package",
+        "middleware",
+        "blade-directives",
+        "permission-check",
+        "user-roles",
+        "access-management",
+        "security",
+        "authentication",
+        "authorization-system"
+    ],
+    "version": "1.0.0",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Hossein Hezami",
+            "email": "hossein.hezami@gmail.com"
+        }
+    ],
+    "require": {
+		"php": "^8.2|^8.3|^8.4|^8.5",
+		"illuminate/support": "^10.0|^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "HosseinHezami\\PermissionManager\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "HosseinHezami\\PermissionManager\\PermissionManagerServiceProvider"
+            ],
+            "aliases": {
+                "PermissionManager": "HosseinHezami\\PermissionManager\\Facades\\PermissionManager"
+            }
+        }
+    },
+    "scripts": {
+        "post-autoload-dump": [
+            "@php artisan vendor:publish --tag=config --force",
+            "@php artisan vendor:publish --tag=migrate --force"
+        ]
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
