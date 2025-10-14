@@ -160,6 +160,7 @@ Schema::create('user_roles', function (Blueprint $table) {
 Check for roles in your Blade templates:
 
 ```blade
+<!-- string|array -->
 @hasRole('admin')
     <!-- Content for admins only -->
 @endhasRole

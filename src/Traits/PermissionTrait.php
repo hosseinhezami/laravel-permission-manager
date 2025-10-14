@@ -71,26 +71,92 @@ trait PermissionTrait
     }
 
     /**
-     * Check if user has permission to a route.
+     * Check if the user has the specified permission(s)
+     * 
+     * This method checks if the user has the given permission(s). It supports both
+     * single string permissions and arrays of permissions. When checking multiple
+     * permissions, you can specify whether all permissions are required or just one.
      *
-     * @param string $permission Route name
+     * @param string|array $permissions The permission(s) to check. Can be a single 
+     *                                 permission string or an array of permissions.
+     * @param bool $requireAll Whether all permissions must be present when checking
+     *                        multiple permissions. Ignored for single string permissions.
+     *                        - true: All permissions must be present (AND logic)
+     *                        - false: At least one permission must be present (OR logic)
+     * 
      * @return bool
+     * - For single permission: true if the user has the permission, false otherwise
+     * - For multiple permissions with $requireAll=true: true only if user has ALL permissions
+     * - For multiple permissions with $requireAll=false: true if user has AT LEAST ONE permission
      */
-    public function hasPermissionTo(string $permission): bool
+    public function hasPermissionTo(string|array $permissions, bool $requireAll = true): bool
     {
-        $permissions = $this->getAllPermissions();
+        // If input is a single string, $requireAll parameter is ignored
+        if (is_string($permissions)) {
+            $userPermissions = $this->getAllPermissions();
 
-        if (!config('permission-manager.wildcards')) {
-            return $permissions->contains($permission);
+            // If wildcards are disabled, perform simple contains check
+            if (!config('permission-manager.wildcards')) {
+                return $userPermissions->contains($permissions);
+            }
+
+            // If wildcards are enabled, check each pattern for matches
+            foreach ($userPermissions as $pattern) {
+                if ($this->matchesPattern($pattern, $permissions)) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
-        foreach ($permissions as $pattern) {
-            if ($this->matchesPattern($pattern, $permission)) {
-                return true;
+        // If input is an array, process multiple permissions
+        $permissions = (array) $permissions;
+        
+        // Return false for empty permission arrays
+        if (empty($permissions)) {
+            return false;
+        }
+
+        $userPermissions = $this->getAllPermissions();
+        $matchedCount = 0;
+
+        // Check each permission in the array
+        foreach ($permissions as $permission) {
+            $found = false;
+
+            if (!config('permission-manager.wildcards')) {
+                // Simple check without wildcard support
+                $found = $userPermissions->contains($permission);
+            } else {
+                // Check with wildcard support
+                foreach ($userPermissions as $pattern) {
+                    if ($this->matchesPattern($pattern, $permission)) {
+                        $found = true;
+                        break;
+                    }
+                }
+            }
+
+            if ($found) {
+                $matchedCount++;
+                
+                // If requireAll=false and at least one permission is found, return true immediately
+                if (!$requireAll) {
+                    return true;
+                }
+            } else {
+                // If requireAll=true and any permission is missing, return false immediately
+                if ($requireAll) {
+                    return false;
+                }
             }
         }
 
-        return false;
+        // If we reach this point:
+        // - If requireAll=true: all permissions were found (return true)
+        // - If requireAll=false: no permissions were found (return false)
+        return $requireAll;
     }
 
     /**
