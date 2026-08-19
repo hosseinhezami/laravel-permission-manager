@@ -1,34 +1,11 @@
 {
     "name": "hosseinhezami/laravel-permission-manager",
-    "description": "Advanced permission manager for Laravel.",
+    "description": "The most advanced enterprise-grade permission management system for Laravel. RBAC + ABAC + Role Hierarchy + Multi-Tenancy + Audit Logging.",
     "keywords": [
-        "permission",
-        "roles",
-        "laravel",
-        "authorization",
-        "acl",
-        "access-control",
-        "permission-management",
-        "role-management",
-        "laravel-permissions",
-        "laravel-roles",
-        "user-permissions",
-        "multi-role",
-        "permission-system",
-        "rbac",
-        "role-based-access-control",
-        "permission-manager",
-        "laravel-package",
-        "middleware",
-        "blade-directives",
-        "permission-check",
-        "user-roles",
-        "access-management",
-        "security",
-        "authentication",
-        "authorization-system"
+        "laravel", "permission", "roles", "rbac", "abac", "acl",
+        "authorization", "access-control", "multi-tenancy", "teams",
+        "audit-log", "wildcard", "middleware", "blade"
     ],
-    "version": "1.1.0",
     "type": "library",
     "license": "MIT",
     "authors": [
@@ -37,13 +14,32 @@
             "email": "hossein.hezami@gmail.com"
         }
     ],
+    "homepage": "https://github.com/hosseinhezami/laravel-permission-manager",
+    "support": {
+        "issues": "https://github.com/hosseinhezami/laravel-permission-manager/issues",
+        "source": "https://github.com/hosseinhezami/laravel-permission-manager",
+        "docs": "https://github.com/hosseinhezami/laravel-permission-manager/wiki"
+    },
     "require": {
-		"php": "^8.2|^8.3|^8.4|^8.5",
-		"illuminate/support": "^10.0|^11.0|^12.0|^13.0"
+        "php": "^8.2",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/database": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/console": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/cache": "^10.0|^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5|^11.0",
+        "orchestra/testbench": "^9.0|^10.0",
+        "mockery/mockery": "^1.6"
     },
     "autoload": {
         "psr-4": {
             "HosseinHezami\\PermissionManager\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "HosseinHezami\\PermissionManager\\Tests\\": "tests/"
         }
     },
     "extra": {
@@ -57,11 +53,18 @@
         }
     },
     "scripts": {
-        "post-autoload-dump": [
-            "@php artisan vendor:publish --tag=config --force",
-            "@php artisan vendor:publish --tag=migrate --force"
-        ]
+        "test": "vendor/bin/phpunit",
+        "test-unit": "vendor/bin/phpunit --testsuite=Unit",
+        "test-feature": "vendor/bin/phpunit --testsuite=Feature",
+        "test-integration": "vendor/bin/phpunit --testsuite=Integration",
+        "test-coverage": "vendor/bin/phpunit --coverage-text"
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    }
 }

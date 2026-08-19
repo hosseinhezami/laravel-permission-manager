@@ -3,28 +3,69 @@
 namespace HosseinHezami\PermissionManager\Console;
 
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 use HosseinHezami\PermissionManager\Models\Role;
 
 class RoleExportCommand extends Command
 {
-    protected $signature = 'role:export {file=roles.json}';
+    protected $signature = 'role:export {file : The file path to export roles to (JSON)}';
+    protected $description = 'Export all roles to a JSON file';
 
-    protected $description = 'Export roles to JSON';
-
-    public function handle()
+    public function handle(): int
     {
-        $roles = Role::with('permissions')->get()->map(function ($role) {
+        $file = $this->argument('file');
+        
+        if (!$this->isAbsolutePath($file)) {
+            $file = storage_path('app/' . ltrim($file, '/\\'));
+        }
+
+        $directory = dirname($file);
+        
+        if (!is_dir($directory)) {
+            if (!mkdir($directory, 0755, true) && !is_dir($directory)) {
+                $this->error("Unable to create directory: {$directory}");
+                return self::FAILURE;
+            }
+        }
+
+        $roles = Role::with('permissions')->get();
+        
+        $data = $roles->map(function ($role) {
             return [
-                'slug' => $role->slug,
                 'name' => $role->name,
+                'slug' => $role->slug,
                 'description' => $role->description,
-                'permissions' => $role->permissions->pluck('route'),
+                'guard_name' => $role->guard_name ?? 'web',
+                'permissions' => $role->permissions->pluck('route')->toArray(),
             ];
         });
 
-        Storage::disk('local')->put($this->argument('file'), $roles->toJson());
+        $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        
+        if (file_put_contents($file, $json) === false) {
+            $this->error("Unable to write to file: {$file}");
+            return self::FAILURE;
+        }
 
-        $this->info('Roles exported to ' . $this->argument('file'));
+        $this->info("✓ Exported {$roles->count()} roles to: {$file}");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Check if a path is absolute.
+     */
+    protected function isAbsolutePath(string $path): bool
+    {
+        // Windows: C:\ or C:/
+        if (preg_match('/^[A-Za-z]:[\\\\\/]/', $path)) {
+            return true;
+        }
+        
+        // Unix: / or ~
+        if (str_starts_with($path, '/') || str_starts_with($path, '~')) {
+            return true;
+        }
+        
+        return false;
     }
 }

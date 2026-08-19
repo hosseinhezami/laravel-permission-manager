@@ -16,7 +16,7 @@ class UserProxy
     public function __construct(int $userId)
     {
         $userModel = config('permission-manager.models.user');
-        $this->user = $userModel::findOrFail($userId);
+        $this->user = $userModel::findOrfail($userId);
     }
 
     /**
@@ -81,5 +81,51 @@ class UserProxy
     public function hasPermission($params): bool
     {
         return $this->user->hasPermissionTo($params);
+    }
+
+    /**
+     * Give a direct permission to the user.
+     *
+     * @param string|array $permission Route(s)
+     * @param string $effect 'allow' or 'deny'
+     * @param mixed $expiresAt Carbon instance or timestamp
+     * @return mixed User
+     */
+    public function givePermissionTo($permission, string $effect = 'allow', $expiresAt = null)
+    {
+        return $this->user->givePermissionTo($permission, $effect, $expiresAt);
+    }
+
+    /**
+     * Deny a permission directly to the user.
+     *
+     * @param string|array $permission Route(s)
+     * @return mixed User
+     */
+    public function denyPermissionTo($permission)
+    {
+        return $this->user->denyPermissionTo($permission);
+    }
+
+    /**
+     * Revoke a direct permission from the user.
+     *
+     * @param string|array $permission Route(s)
+     * @return mixed User
+     */
+    public function revokePermissionTo($permission)
+    {
+        return $this->user->revokePermissionTo($permission);
+    }
+
+    /**
+     * Check if the user has a direct permission.
+     *
+     * @param string $ability Route
+     * @return bool
+     */
+    public function hasDirectPermission(string $ability): bool
+    {
+        return $this->user->hasDirectPermission($ability);
     }
 }

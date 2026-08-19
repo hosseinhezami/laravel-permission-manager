@@ -3,17 +3,41 @@
 namespace HosseinHezami\PermissionManager\Console;
 
 use Illuminate\Console\Command;
-use HosseinHezami\PermissionManager\Facades\PermissionManager;
+use HosseinHezami\PermissionManager\Services\RoutePermissionService;
 
 class PermissionSyncRoutesCommand extends Command
 {
-    protected $signature = 'permission:sync-routes';
+    /**
+     * The name and signature of the console command.
+     */
+    protected $signature = 'permission:sync-routes
+                            {--strategy=route-name : Strategy for generating permissions (route-name, controller-action, resource-action)}
+                            {--prefix= : Only sync routes with this prefix}';
 
-    protected $description = 'Sync routes to permissions';
+    /**
+     * The console command description.
+     */
+    protected $description = 'Synchronize application routes with permissions table';
 
-    public function handle()
+    /**
+     * Execute the console command.
+     */
+    public function handle(RoutePermissionService $service): int
     {
-        PermissionManager::permissions()->sync();
-        $this->info('Routes synced.');
+        $options = [
+            'strategy' => $this->option('strategy'),
+            'prefix' => $this->option('prefix'),
+        ];
+
+        $this->info('Syncing routes with permissions...');
+
+        $result = $service->syncRoutes($options);
+
+        $this->info("Sync complete!");
+        $this->line("  Created: {$result['created']}");
+        $this->line("  Skipped: {$result['skipped']}");
+        $this->line("  Total routes: {$result['total']}");
+
+        return self::SUCCESS;
     }
 }
