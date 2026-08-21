@@ -6,12 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create(config('permission-manager.tables.permission_set_items'), function (Blueprint $table) {
+        $tableName = config('permission-manager.tables.permission_set_items', 'permission_set_items');
+        
+        Schema::create($tableName, function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('permission_set_id');
             $table->unsignedBigInteger('permission_id');
@@ -21,21 +20,17 @@ return new class extends Migration
 
             $table->foreign('permission_set_id')
                 ->references('id')
-                ->on(config('permission-manager.tables.permission_sets'))
+                ->on(config('permission-manager.tables.permission_sets', 'permission_sets'))
                 ->onDelete('cascade');
-
             $table->foreign('permission_id')
                 ->references('id')
-                ->on(config('permission-manager.tables.permissions'))
+                ->on(config('permission-manager.tables.permissions', 'permissions'))
                 ->onDelete('cascade');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists(config('permission-manager.tables.permission_set_items'));
+        Schema::dropIfExists(config('permission-manager.tables.permission_set_items', 'permission_set_items'));
     }
 };

@@ -6,12 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create(config('permission-manager.tables.permissions'), function (Blueprint $table) {
+        $tableName = config('permission-manager.tables.permissions', 'permissions');
+        $groupsTable = config('permission-manager.tables.permission_groups', 'permission_groups');
+        
+        Schema::create($tableName, function (Blueprint $table) use ($groupsTable) {
             $table->id();
             $table->string('name')->nullable();
             $table->string('slug')->nullable()->unique();
@@ -26,10 +26,7 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamps();
 
-            $table->foreign('group_id')
-                ->references('id')
-                ->on(config('permission-manager.tables.permission_groups'))
-                ->onDelete('set null');
+            $table->foreign('group_id')->references('id')->on($groupsTable)->onDelete('set null');
 
             $table->index('guard_name');
             $table->index('resource');
@@ -38,11 +35,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists(config('permission-manager.tables.permissions'));
+        Schema::dropIfExists(config('permission-manager.tables.permissions', 'permissions'));
     }
 };

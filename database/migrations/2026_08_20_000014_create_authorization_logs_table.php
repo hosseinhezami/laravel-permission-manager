@@ -6,12 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create(config('permission-manager.tables.authorization_logs'), function (Blueprint $table) {
+        $tableName = config('permission-manager.tables.authorization_logs', 'authorization_logs');
+        
+        Schema::create($tableName, function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id')->nullable();
             $table->string('ability');
@@ -24,10 +23,7 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamp('created_at')->useCurrent();
 
-            $table->foreign('user_id')
-                ->references('id')
-                ->on('users')
-                ->onDelete('set null');
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('set null');
 
             $table->index(['user_id', 'created_at']);
             $table->index('allowed');
@@ -35,11 +31,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists(config('permission-manager.tables.authorization_logs'));
+        Schema::dropIfExists(config('permission-manager.tables.authorization_logs', 'authorization_logs'));
     }
 };

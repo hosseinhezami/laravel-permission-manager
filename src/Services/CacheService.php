@@ -23,8 +23,8 @@ class CacheService
 
     public function __construct()
     {
-        $this->ttl = config('permission-manager.cache_duration', 60);
-        $this->useTags = config('permission-manager.cache.use_tags', false);
+        $this->ttl = (int) config('permission-manager.cache_duration', 60);
+        $this->useTags = (bool) config('permission-manager.cache.use_tags', false);
     }
 
     /**
@@ -40,9 +40,7 @@ class CacheService
      */
     public function put(string $key, $value, ?int $ttl = null): void
     {
-        $ttl = $ttl ?? $this->ttl;
-
-        Cache::put($key, $value, $ttl * 60);
+        Cache::put($key, $value, ($ttl ?? $this->ttl) * 60);
     }
 
     /**
@@ -50,9 +48,7 @@ class CacheService
      */
     public function remember(string $key, callable $callback, ?int $ttl = null)
     {
-        $ttl = $ttl ?? $this->ttl;
-
-        return Cache::remember($key, $ttl * 60, $callback);
+        return Cache::remember($key, ($ttl ?? $this->ttl) * 60, $callback);
     }
 
     /**
@@ -75,7 +71,7 @@ class CacheService
         try {
             Cache::tags(['test']);
             return true;
-        } catch (\BadMethodCallException $e) {
+        } catch (\Throwable $e) {
             return false;
         }
     }
@@ -85,10 +81,8 @@ class CacheService
      */
     public function putTagged(array $tags, string $key, $value, ?int $ttl = null): void
     {
-        $ttl = $ttl ?? $this->ttl;
-
         if ($this->supportsTags()) {
-            Cache::tags($tags)->put($key, $value, $ttl * 60);
+            Cache::tags($tags)->put($key, $value, ($ttl ?? $this->ttl) * 60);
         } else {
             $this->put($key, $value, $ttl);
         }
@@ -99,10 +93,8 @@ class CacheService
      */
     public function rememberTagged(array $tags, string $key, callable $callback, ?int $ttl = null)
     {
-        $ttl = $ttl ?? $this->ttl;
-
         if ($this->supportsTags()) {
-            return Cache::tags($tags)->remember($key, $ttl * 60, $callback);
+            return Cache::tags($tags)->remember($key, ($ttl ?? $this->ttl) * 60, $callback);
         }
 
         return $this->remember($key, $callback, $ttl);
@@ -125,24 +117,28 @@ class CacheService
     {
         if ($this->supportsTags()) {
             try {
-                Cache::tags([\HosseinHezami\PermissionManager\Support\CacheKeys::userTag($userId)])->flush();
+                Cache::tags([CacheKeys::userTag($userId)])->flush();
             } catch (\Throwable $e) {
-                // Fallback if tags fail
-                Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userPermissions($userId));
-                Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userPermissions($userId) . '.direct');
-                Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userRoles($userId));
-                Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userSnapshot($userId));
+                $this->forgetUserKeys($userId);
             }
         } else {
-            Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userPermissions($userId));
-            Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userPermissions($userId) . '.direct');
-            Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userRoles($userId));
-            Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::userSnapshot($userId));
-            
-            // Also clear legacy keys
-            Cache::forget('permission_manager.user_permissions.' . $userId . '.all');
-            Cache::forget('permission_manager.user_permissions.' . $userId . '.direct');
+            $this->forgetUserKeys($userId);
         }
+    }
+
+    /**
+     * Forget all cache keys that belong to a user.
+     */
+    protected function forgetUserKeys(int $userId): void
+    {
+        Cache::forget(CacheKeys::userPermissions($userId));
+        Cache::forget(CacheKeys::userPermissions($userId) . '.direct');
+        Cache::forget(CacheKeys::userRoles($userId));
+        Cache::forget(CacheKeys::userSnapshot($userId));
+
+        // Legacy keys for backward compatibility
+        Cache::forget('permission_manager.user_permissions.' . $userId . '.all');
+        Cache::forget('permission_manager.user_permissions.' . $userId . '.direct');
     }
 
     /**
@@ -151,26 +147,43 @@ class CacheService
     public function flushRole(int $roleId): void
     {
         if ($this->supportsTags()) {
-            Cache::tags([CacheKeys::roleTag($roleId)])->flush();
+            try {
+                Cache::tags([CacheKeys::roleTag($roleId)])->flush();
+            } catch (\Throwable $e) {
+                $this->forgetRoleKeys($roleId);
+            }
         } else {
-            Cache::forget(CacheKeys::rolePermissions($roleId));
-            Cache::forget(CacheKeys::roleInherits($roleId));
+            $this->forgetRoleKeys($roleId);
         }
     }
 
     /**
+     * Forget all cache keys that belong to a role.
+     */
+    protected function forgetRoleKeys(int $roleId): void
+    {
+        Cache::forget(CacheKeys::rolePermissions($roleId));
+        Cache::forget(CacheKeys::roleInherits($roleId));
+
+        // Legacy key
+        Cache::forget('permission_manager.roles_permissions.' . $roleId);
+    }
+
+    /**
      * Flush a permission and all dependent caches.
-     * This triggers hierarchical invalidation.
      */
     public function flushPermission(int $permissionId): void
     {
         if ($this->supportsTags()) {
-            Cache::tags([CacheKeys::permissionTag($permissionId)])->flush();
+            try {
+                Cache::tags([CacheKeys::permissionTag($permissionId)])->flush();
+            } catch (\Throwable $e) {
+                Cache::forget(CacheKeys::permissionMeta($permissionId));
+            }
         } else {
             Cache::forget(CacheKeys::permissionMeta($permissionId));
         }
 
-        // Invalidate global lists
         Cache::forget(CacheKeys::permissionsList());
     }
 
@@ -181,28 +194,19 @@ class CacheService
     {
         if ($this->supportsTags()) {
             try {
-                Cache::tags([\HosseinHezami\PermissionManager\Support\CacheKeys::globalTag()])->flush();
+                Cache::tags([CacheKeys::globalTag()])->flush();
             } catch (\Throwable $e) {
-                // Fallback
                 Cache::flush();
             }
         } else {
-            // Fallback: flush common keys
-            Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::permissionsList());
-            Cache::forget(\HosseinHezami\PermissionManager\Support\CacheKeys::rolesList());
-            
-            // For tests, use the general flush
-            try {
-                Cache::flush();
-            } catch (\Throwable $e) {
-                // Ignore
-            }
+            Cache::forget(CacheKeys::permissionsList());
+            Cache::forget(CacheKeys::rolesList());
         }
     }
 
     /**
      * Invalidate user caches when a role changes.
-     * This finds all users with the role and flushes their cache.
+     * Finds every user holding the role and flushes their cache.
      */
     public function invalidateUsersOfRole(int $roleId): void
     {
@@ -213,10 +217,13 @@ class CacheService
             return;
         }
 
-        $userIds = $role->users()->pluck('id');
+        // IMPORTANT: qualify the column with the table name.
+        // The user_roles pivot now has its own "id" column, so a bare
+        // "id" is ambiguous between "users" and "user_roles".
+        $userIds = $role->users()->pluck('users.id');
 
         foreach ($userIds as $userId) {
-            $this->flushUser($userId);
+            $this->flushUser((int) $userId);
         }
     }
 
@@ -232,11 +239,12 @@ class CacheService
             return;
         }
 
-        $roleIds = $permission->roles()->pluck('id');
+        // Qualified for future-proofing (pivot joins)
+        $roleIds = $permission->roles()->pluck('roles.id');
 
         foreach ($roleIds as $roleId) {
-            $this->flushRole($roleId);
-            $this->invalidateUsersOfRole($roleId);
+            $this->flushRole((int) $roleId);
+            $this->invalidateUsersOfRole((int) $roleId);
         }
     }
 }

@@ -6,12 +6,11 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create(config('permission-manager.tables.permission_audits'), function (Blueprint $table) {
+        $tableName = config('permission-manager.tables.permission_audits', 'permission_audits');
+        
+        Schema::create($tableName, function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('actor_id')->nullable();
             $table->string('action');
@@ -25,19 +24,14 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamp('created_at')->useCurrent();
 
-            $table->foreign('actor_id')
-                ->references('id')
-                ->on('users')
-                ->onDelete('set null');
-
+            $table->foreign('actor_id')->references('id')->on('users')->onDelete('set null');
             $table->foreign('role_id')
                 ->references('id')
-                ->on(config('permission-manager.tables.roles'))
+                ->on(config('permission-manager.tables.roles', 'roles'))
                 ->onDelete('set null');
-
             $table->foreign('permission_id')
                 ->references('id')
-                ->on(config('permission-manager.tables.permissions'))
+                ->on(config('permission-manager.tables.permissions', 'permissions'))
                 ->onDelete('set null');
 
             $table->index(['actor_id', 'created_at']);
@@ -46,11 +40,8 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists(config('permission-manager.tables.permission_audits'));
+        Schema::dropIfExists(config('permission-manager.tables.permission_audits', 'permission_audits'));
     }
 };
